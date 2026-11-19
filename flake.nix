@@ -1,7 +1,6 @@
 {
   inputs = {
 
-    # nixpkgs.url = "github:nixos/nixpkgs/nixos-25.11";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
     user.url = "github:tcurdt/nix-user";
@@ -47,24 +46,24 @@
         #   ];
         # };
 
-        k3s-server = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = { inherit inputs; };
-          modules = [
-            inputs.disko.nixosModules.disko
-            ./machines/k3s-server.nix
-            # { networking.hostName = "blue-c-1"; }
-          ];
-        };
+        # k3s-server = nixpkgs.lib.nixosSystem {
+        #   system = "x86_64-linux";
+        #   specialArgs = { inherit inputs; };
+        #   modules = [
+        #     inputs.disko.nixosModules.disko
+        #     ./machines/k3s-server.nix
+        #     # { networking.hostName = "blue-c-1"; }
+        #   ];
+        # };
 
-        k3s-runner = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = { inherit inputs; };
-          modules = [
-            inputs.disko.nixosModules.disko
-            ./machines/k3s-runner.nix
-          ];
-        };
+        # k3s-runner = nixpkgs.lib.nixosSystem {
+        #   system = "x86_64-linux";
+        #   specialArgs = { inherit inputs; };
+        #   modules = [
+        #     inputs.disko.nixosModules.disko
+        #     ./machines/k3s-runner.nix
+        #   ];
+        # };
 
       };
     };
