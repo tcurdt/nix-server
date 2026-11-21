@@ -58,6 +58,11 @@ in
       type = lib.types.attrsOf (
         lib.types.submodule {
           freeformType = lib.types.attrsOf lib.types.anything;
+          # lines so multiple modules can contribute to the same host
+          options.extraConfig = lib.mkOption {
+            type = lib.types.lines;
+            default = "";
+          };
         }
       );
     };
