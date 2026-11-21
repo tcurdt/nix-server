@@ -1,18 +1,16 @@
 {
-  # config,
+  inputs,
   pkgs,
+  lib,
+  config,
   ...
 }:
 {
   users.users.root = {
+    profile = import inputs.user.profile.tcurdt;
     shell = pkgs.bash;
 
     openssh.authorizedKeys.keyFiles = [ ../keys/tcurdt.pub ];
-
-    # password = "secret";
-    # promptInitialPassword = true;
-    # hashedPassword = "*"; # no password allowed
-
+    hashedPassword = lib.mkIf (config.users.users.root.hashedPasswordFile == null) (lib.mkDefault "*");
   };
-
 }

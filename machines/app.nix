@@ -44,6 +44,39 @@
     enable = true;
   };
 
+  # environment.systemPackages = [
+  #   pkgs.secretspec
+  #   pkgs.sops
+  #   pkgs.age
+  # ];
+
+  # systemd.tmpfiles.rules = [
+  #   "d /etc/secretspec/keys 0700 root root -"
+  # ];
+
+  #   environment.etc."secretspec/secretspec.toml".source =
+  #     (pkgs.formats.toml { }).generate "secretspec.toml"
+  #       {
+  #         project = {
+  #           name = "app";
+  #           revision = "1.0";
+  #         };
+  #         providers.sops = "sops:///etc/secretspec/secrets.enc.yaml?age_key_file=/etc/secretspec/keys/age.txt&sops_config=/etc/secretspec/.sops.yaml";
+  #
+  #         profiles.default = {
+  #           # POSTGRES_PASSWORD = {
+  #           #   description = "postgres password";
+  #           #   type = "password";
+  #           #   generate = true;
+  #           # };
+  #           SEED = {
+  #             description = "application seed";
+  #             required = true;
+  #             providers = [ "sops" ];
+  #           };
+  #         };
+  #       };
+
   #   services.my.headscale = {
   #     server = "head.vafer.org";
   #     domain = "tail.vafer.org";

@@ -1,0 +1,37 @@
+# Noctalia config: only what differs from the defaults.
+#
+# Managed by nix-home (desktop/noctalia/config.toml) and linked into
+# ~/.config/noctalia. Changes made in Noctalia's settings window go to
+# ~/.config/noctalia/settings.toml on the machine and override this file.
+# Reference: https://docs.noctalia.dev/noctalia/
+
+[shell]
+polkit_agent = true # password prompts for apps that need root
+
+[shell.screenshot]
+directory = "~/Pictures/Screenshots"
+
+[theme]
+builtin = "Catppuccin"
+
+# Idle and sleep. The lock screen also locks before suspend (lid close),
+# which is on by default (lockscreen.lock_before_suspend).
+
+# dim screen and switch off keyboard light after 4 minutes
+[idle.behavior.dim]
+timeout = 240
+action = "command"
+command = "brightnessctl -s set 10% && brightnessctl -sd smc::kbd_backlight set 0"
+resume_command = "brightnessctl -r && brightnessctl -rd smc::kbd_backlight"
+
+# lock after 5 minutes
+[idle.behavior.lock]
+timeout = 300
+action = "lock"
+enabled = true
+
+# screen off after 5.5 minutes
+[idle.behavior.screen-off]
+timeout = 330
+action = "screen_off"
+enabled = true

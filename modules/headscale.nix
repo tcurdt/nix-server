@@ -15,6 +15,10 @@ let
       "https://${cfg.oidc.issuer}";
 in
 {
+  imports = [
+    ./caddy.nix
+  ];
+
   options.services.my.headscale = {
     server = lib.mkOption {
       type = lib.types.str;
@@ -127,12 +131,10 @@ in
       // cfg.extraSettings;
     };
 
-    services.my.caddy.virtualHosts.${cfg.server} = {
-      extraConfig = ''
-        reverse_proxy http://${config.services.headscale.address}:${toString config.services.headscale.port} {
-          header_up True-Client-IP {remote_host}
-          header_up X-Real-IP {remote_host}
-        }
+    services.my.caddy = {
+      enable = true;
+      virtualHosts.${cfg.server}.extraConfig = ''
+        reverse_proxy ${config.services.headscale.address}:${toString config.services.headscale.port}
       '';
     };
 

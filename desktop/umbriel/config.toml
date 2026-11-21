@@ -1,0 +1,229 @@
+# Umbriel config.
+#
+# Managed by nix-home (desktop/umbriel/config.toml) and linked into
+# ~/.config/umbriel, so edits on the machine are replaced on the next switch.
+# Check edits with `umbriel config validate`.
+# Reference: https://docs.noctalia.dev/umbriel/
+#
+# Keys follow macOS: CMD is the main modifier and CMD+C/V/T/W/... are
+# translated to what Linux apps expect (CTRL+..., or CTRL+SHIFT+... in
+# terminals) by the `mackey` script. Window management sits on CTRL+CMD,
+# workspaces ("Spaces") on CTRL, like macOS.
+#
+# The shell (bar, launcher, notifications, lock screen, idle, screenshots)
+# is Noctalia, configured in desktop/noctalia/config.toml.
+
+[general]
+autostart = ["noctalia"]
+mod_key = "Super"
+show_cheatsheet = false
+
+
+# ==============================================================================
+# Outputs
+
+# three-finger swipe switches workspaces sideways, like Spaces on macOS
+[output.eDP-1]
+workspace_axis = "horizontal"
+
+
+# ==============================================================================
+# Look and feel
+
+[appearance]
+border_width = 2
+corner_radius = 8
+
+[appearance.blur]
+enabled = false # saves battery and GPU on the old Air
+
+[appearance.shadow]
+enabled = false
+
+[colors]
+backdrop = "#1E1E2EFF"
+
+[colors.border]
+focused = "#89B4FAEE"
+unfocused = "#45475AAA"
+
+[layout]
+mode = "dwindle"
+gap = 6
+
+[layout.dwindle]
+preserve_split = true
+
+
+# ==============================================================================
+# Input
+
+[input.keyboard]
+layout = "us"
+repeat_rate = 40
+repeat_delay = 250
+
+[input.touchpad]
+tap = true
+natural_scroll = true          # content follows the fingers, like macOS
+click_method = "clickfinger"   # two-finger click = right click
+disable_while_typing = true
+scroll_factor = 0.5
+
+[input.focus]
+follows_mouse = "sloppy"
+
+
+# ==============================================================================
+# Window rules
+
+[[window_rule]]
+match.app_id = "^(org.pulseaudio.pavucontrol|.blueman-manager-wrapped|nm-connection-editor)$"
+default_floating = true
+
+# Noctalia's settings window
+[[window_rule]]
+match.app_id = "^dev.noctalia.Noctalia$"
+default_floating = true
+default_floating_size_px = { width = 1020, height = 900 }
+
+
+# ==============================================================================
+# Keybinds
+# Defining this table replaces the built-in set, so every bind is listed here.
+# CMD+drag moves a window and CMD+right-drag resizes it without a bind.
+
+[keybinds]
+
+# macOS-style app shortcuts: `mackey <apps> [<terminals>]`, where a missing
+# terminal combo means "do nothing" there (CTRL+Z would suspend, CTRL+S
+# freeze, ...). Terminal column: kitty's defaults.
+"Super+C" = "spawn mackey ctrl+c ctrl+shift+c"                 # copy
+"Super+V" = "spawn mackey ctrl+v ctrl+shift+v"                 # paste
+"Super+X" = "spawn mackey ctrl+x"                              # cut
+"Super+Z" = "spawn mackey ctrl+z"                              # undo
+"Super+Shift+Z" = "spawn mackey ctrl+shift+z"                  # redo
+"Super+A" = "spawn mackey ctrl+a"                              # select all
+"Super+S" = "spawn mackey ctrl+s"                              # save
+"Super+Shift+S" = "spawn mackey ctrl+shift+s"                  # save as
+"Super+O" = "spawn mackey ctrl+o"                              # open
+"Super+P" = "spawn mackey ctrl+p"                              # print
+"Super+F" = "spawn mackey ctrl+f"                              # find
+"Super+G" = "spawn mackey ctrl+g"                              # find next
+"Super+N" = "spawn mackey ctrl+n ctrl+shift+n"                 # new window
+"Super+T" = "spawn mackey ctrl+t ctrl+shift+t"                 # new tab
+"Super+Shift+T" = "spawn mackey ctrl+shift+t"                  # reopen closed tab
+"Super+W" = "spawn mackey ctrl+w ctrl+shift+w"                 # close tab
+"Super+R" = "spawn mackey ctrl+r"                              # reload
+"Super+L" = "spawn mackey ctrl+l"                              # address bar
+"Super+K" = "spawn mackey ctrl+k ctrl+shift+Delete"            # search / clear terminal
+"Super+Comma" = "spawn mackey ctrl+comma"                      # preferences
+"Super+Equal" = "spawn mackey ctrl+equal ctrl+shift+equal"     # zoom in
+"Super+Minus" = "spawn mackey ctrl+minus ctrl+shift+minus"     # zoom out
+"Super+0" = "spawn mackey ctrl+0 ctrl+shift+BackSpace"         # reset zoom
+"Super+BracketLeft" = "spawn mackey alt+Left"                  # back
+"Super+BracketRight" = "spawn mackey alt+Right"                # forward
+"Super+Shift+BracketLeft" = "spawn mackey ctrl+shift+Tab ctrl+shift+Left"  # previous tab
+"Super+Shift+BracketRight" = "spawn mackey ctrl+Tab ctrl+shift+Right"      # next tab
+
+# go to tab N
+"Super+1" = "spawn mackey ctrl+1"
+"Super+2" = "spawn mackey ctrl+2"
+"Super+3" = "spawn mackey ctrl+3"
+"Super+4" = "spawn mackey ctrl+4"
+"Super+5" = "spawn mackey ctrl+5"
+"Super+6" = "spawn mackey ctrl+6"
+"Super+7" = "spawn mackey ctrl+7"
+"Super+8" = "spawn mackey ctrl+8"
+"Super+9" = "spawn mackey ctrl+9"
+
+# text navigation: CMD+arrows = line/document, ALT(option)+arrows = word
+"Super+Left" = "spawn mackey Home Home"
+"Super+Right" = "spawn mackey End End"
+"Super+Up" = "spawn mackey ctrl+Home"
+"Super+Down" = "spawn mackey ctrl+End"
+"Super+Shift+Left" = "spawn mackey shift+Home"
+"Super+Shift+Right" = "spawn mackey shift+End"
+"Super+Shift+Up" = "spawn mackey ctrl+shift+Home"
+"Super+Shift+Down" = "spawn mackey ctrl+shift+End"
+
+"Alt+Left" = "spawn mackey ctrl+Left alt+b"
+"Alt+Right" = "spawn mackey ctrl+Right alt+f"
+"Alt+Shift+Left" = "spawn mackey ctrl+shift+Left"
+"Alt+Shift+Right" = "spawn mackey ctrl+shift+Right"
+"Alt+BackSpace" = "spawn mackey ctrl+BackSpace alt+BackSpace"
+
+# system
+"Super+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }      # Spotlight
+"Super+Return" = { action = "spawn kitty", repeat = false }
+"Super+Q" = { action = "window-close", repeat = false }                                      # quit (closes the window)
+"Super+Alt+Escape" = { action = "window-kill", repeat = false }                              # force quit
+"Super+Shift+Q" = { action = "spawn noctalia msg panel-toggle session", repeat = false }     # log out / restart / shut down
+"Ctrl+Super+Q" = { action = "spawn noctalia msg session lock", repeat = false }              # lock screen
+
+# CMD+Tab cycles windows
+"Super+Tab" = "spawn noctalia msg window-switcher hold"
+"Super+Shift+Tab" = "spawn noctalia msg window-switcher hold reverse"
+
+# CMD+M minimizes into a hidden scratchpad, CMD+SHIFT+M shows it
+"Super+M" = { action = "window-move-to-scratchpad minimized", repeat = false }
+"Super+Shift+M" = { action = "scratchpad-toggle minimized", repeat = false }
+
+# CTRL+CMD = window management
+"Ctrl+Super+F" = { action = "window-toggle-fullscreen", repeat = false }
+"Ctrl+Super+T" = { action = "window-toggle-floating", repeat = false }     # tile / float
+"Ctrl+Super+J" = { action = "layout-toggle-split", repeat = false }
+"Ctrl+Super+Left" = "window-focus-left"
+"Ctrl+Super+Right" = "window-focus-right"
+"Ctrl+Super+Up" = "window-focus-up"
+"Ctrl+Super+Down" = "window-focus-down"
+"Ctrl+Super+Shift+Left" = "window-swap-left"
+"Ctrl+Super+Shift+Right" = "window-swap-right"
+"Ctrl+Super+Shift+Up" = "window-swap-up"
+"Ctrl+Super+Shift+Down" = "window-swap-down"
+
+# CTRL = workspaces ("Spaces")
+"Ctrl+Left" = "workspace-previous"
+"Ctrl+Right" = "workspace-next"
+"Ctrl+Shift+Left" = "window-move-to-workspace-previous"
+"Ctrl+Shift+Right" = "window-move-to-workspace-next"
+"Ctrl+1" = "workspace-switch 1"
+"Ctrl+2" = "workspace-switch 2"
+"Ctrl+3" = "workspace-switch 3"
+"Ctrl+4" = "workspace-switch 4"
+"Ctrl+5" = "workspace-switch 5"
+"Ctrl+6" = "workspace-switch 6"
+"Ctrl+7" = "workspace-switch 7"
+"Ctrl+8" = "workspace-switch 8"
+"Ctrl+9" = "workspace-switch 9"
+"Ctrl+Shift+1" = "window-move-to-workspace 1"
+"Ctrl+Shift+2" = "window-move-to-workspace 2"
+"Ctrl+Shift+3" = "window-move-to-workspace 3"
+"Ctrl+Shift+4" = "window-move-to-workspace 4"
+"Ctrl+Shift+5" = "window-move-to-workspace 5"
+"Ctrl+Shift+6" = "window-move-to-workspace 6"
+"Ctrl+Shift+7" = "window-move-to-workspace 7"
+"Ctrl+Shift+8" = "window-move-to-workspace 8"
+"Ctrl+Shift+9" = "window-move-to-workspace 9"
+
+# screenshots like macOS: saved to ~/Pictures/Screenshots and copied;
+# add CTRL to only copy to the clipboard
+"Super+Shift+3" = { action = "spawn noctalia msg screenshot-fullscreen", repeat = false }
+"Super+Shift+4" = { action = "spawn noctalia msg screenshot-region", repeat = false }
+"Super+Shift+5" = { action = "spawn noctalia msg screenshot-window", repeat = false }
+"Ctrl+Super+Shift+3" = { action = "spawn noctalia msg screenshot-fullscreen --no-save-to-file", repeat = false }
+"Ctrl+Super+Shift+4" = { action = "spawn noctalia msg screenshot-region --no-save-to-file", repeat = false }
+"Ctrl+Super+Shift+5" = { action = "spawn noctalia msg screenshot-window --no-save-to-file", repeat = false }
+
+# hardware keys, through Noctalia so its OSD shows
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+"XF86KbdBrightnessUp" = { action = "spawn brightnessctl -d smc::kbd_backlight set 10%+", allow_when_locked = true }
+"XF86KbdBrightnessDown" = { action = "spawn brightnessctl -d smc::kbd_backlight set 10%-", allow_when_locked = true }
+"XF86AudioPlay" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
+"XF86AudioPause" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
+"XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true }
+"XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true }
