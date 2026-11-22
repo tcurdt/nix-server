@@ -34,7 +34,16 @@
 
   services.my.caddy = {
     enable = true;
+
+    virtualHosts."files.vafer.org".extraConfig = ''
+      root * /srv/files
+      file_server
+    '';
   };
+
+  systemd.tmpfiles.rules = [
+    "d /srv/files 0755 tcurdt root -"
+  ];
 
   services.my.oidc = {
     server = "id.vafer.org";
