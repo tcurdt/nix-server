@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 
@@ -14,6 +15,19 @@ let
       cfg.oidc.issuer
     else
       "https://${cfg.oidc.issuer}";
+
+  # headplane runs as the headscale user
+  ensureSecret = path: command: ''
+    f=${lib.escapeShellArg path}
+    if [ ! -s "$f" ]; then
+      mkdir -p "$(dirname "$f")"
+      secret=$(${command})
+      (umask 077 && printf '%s' "$secret" > "$f")
+      echo "generated $f"
+    fi
+    chown root:${config.services.headscale.group} "$f"
+    chmod 0640 "$f"
+  '';
 in
 {
   imports = [
@@ -44,18 +58,17 @@ in
       description = "Port Headplane listens on.";
     };
 
-    # sudo sh -c 'openssl rand -hex 16 | tr -d "\n" > /secrets/headplane-cookie-secret'
     cookieSecretPath = lib.mkOption {
       type = lib.types.str;
       default = "/secrets/headplane-cookie-secret";
-      description = "File containing the 32 character Headplane cookie secret.";
+      description = "File containing the 32 character Headplane cookie secret. Generated if missing.";
     };
 
-    # sudo sh -c 'headscale apikeys create --expiration 999d | tr -d "\n" > /secrets/headplane-api-key'
+    # to rotate: delete the file, restart headplane-secrets and headplane
     apiKeyPath = lib.mkOption {
       type = lib.types.str;
       default = "/secrets/headplane-api-key";
-      description = "File containing a Headscale API key. Only used when OIDC is enabled.";
+      description = "File containing a Headscale API key. Only used when OIDC is enabled. Generated if missing.";
     };
 
     oidc = {
@@ -114,14 +127,34 @@ in
       }
     ];
 
-    # headplane runs as the headscale user
-    systemd.tmpfiles.rules = [
-      "z ${cfg.cookieSecretPath} 0640 root ${config.services.headscale.group} - -"
-    ]
-    ++ lib.optionals (oidcIssuer != "") [
-      "z ${cfg.apiKeyPath} 0640 root ${config.services.headscale.group} - -"
+    systemd.tmpfiles.rules = lib.optionals (oidcIssuer != "") [
       "z ${cfg.oidc.clientSecretPath} 0640 root ${config.services.headscale.group} - -"
     ];
+
+    systemd.services.headplane-secrets = {
+      description = "Generate missing Headplane secrets";
+      requiredBy = [ "headplane.service" ];
+      before = [ "headplane.service" ];
+      after = [ "headscale.service" ];
+      path = [
+        pkgs.openssl
+        config.services.headscale.package
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script =
+        # 16 bytes hex encoded, headplane wants exactly 32 characters
+        ensureSecret cfg.cookieSecretPath "openssl rand -hex 16"
+        + lib.optionalString (oidcIssuer != "") (
+          ''
+            # headscale is Type=simple, wait for the socket its cli talks to
+            for _ in $(seq 30); do [ -S /run/headscale/headscale.sock ] && break; sleep 1; done
+          ''
+          + ensureSecret cfg.apiKeyPath "headscale apikeys create --expiration 999d"
+        );
+    };
 
     services.headplane = {
       enable = true;
@@ -157,10 +190,9 @@ in
 
     services.my.caddy = {
       enable = true;
+      # an exact / match, headscale serves nothing there
       virtualHosts.${cfg.server}.extraConfig = ''
         reverse_proxy /admin* ${cfg.address}:${toString cfg.port}
-      ''
-      + lib.optionalString (cfg.server != headscale.server) ''
         redir / /admin 302
       '';
     };

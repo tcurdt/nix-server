@@ -45,7 +45,7 @@
     };
 
     # users are provisioned without credentials, enroll a passkey via a reset link:
-    #   sudo cat /secrets/kanidm/idm-admin-password
+    #   cat /secrets/kanidm/idm-admin-password
     #   kanidm login -D idm_admin
     #   kanidm person credential create-reset-token tcurdt -D idm_admin
     # then open the printed link and add a passkey. the same works for
