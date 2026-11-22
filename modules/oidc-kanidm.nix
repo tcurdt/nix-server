@@ -98,6 +98,12 @@ in
           // cfg.extraSettings;
         };
 
+        # the cli for admin tasks like issuing credential reset tokens
+        client = {
+          enable = true;
+          settings.uri = cfg.url;
+        };
+
         provision = {
           enable = true;
           instanceUrl = "https://localhost:${toString cfg.port}";

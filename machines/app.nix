@@ -44,11 +44,16 @@
       tailnet_admins.displayName = "Tailnet Admins";
     };
 
+    # users are provisioned without credentials, enroll a passkey via a reset link:
+    #   sudo cat /secrets/kanidm/idm-admin-password
+    #   kanidm login -D idm_admin
+    #   kanidm person credential create-reset-token tcurdt -D idm_admin
+    # then open the printed link and add a passkey. the same works for
+    # adding another passkey or recovering a lost one.
     users = {
       tcurdt = {
         displayName = "Torsten Curdt";
         email = "tcurdt@vafer.org";
-        admin = true;
         groups = [
           "tailnet_users"
           "tailnet_admins"
