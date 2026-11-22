@@ -7,7 +7,7 @@
 {
 
   networking.hostName = "builder";
-  system.stateVersion = "23.11";
+  system.stateVersion = "26.05";
 
   imports = [
 
@@ -33,6 +33,7 @@
     enable = true;
   };
 
+  # just join builder
   services.my.tailscale = {
     enable = true;
     server = "head.vafer.org";

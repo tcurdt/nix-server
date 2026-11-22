@@ -7,7 +7,7 @@
 {
 
   networking.hostName = "app";
-  system.stateVersion = "23.11";
+  system.stateVersion = "26.05";
 
   imports = [
 
@@ -26,7 +26,7 @@
     ../modules/caddy.nix
     ../modules/tailscale.nix
 
-    ../modules/oidc-pocketid.nix
+    ../modules/oidc-kanidm.nix
     ../modules/headscale.nix
     ../modules/headplane.nix
 

@@ -137,6 +137,8 @@ in
           headscale = {
             url = "http://${config.services.headscale.address}:${toString config.services.headscale.port}";
             public_url = headscale.url;
+            # string, not derivation: upstream filterAttrsRecursive would walk into it and trip the stdenv.is* deprecation warnings
+            config_path = "${config.services.headscale.configFile}";
           };
         }
         (lib.mkIf (oidcIssuer != "") {
