@@ -74,6 +74,12 @@ in
         description = "File containing the Headscale OIDC client secret.";
       };
 
+      pkce = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to use PKCE.";
+      };
+
       allowedUsers = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
@@ -123,6 +129,7 @@ in
           issuer = oidcIssuer;
           client_id = cfg.oidc.clientId;
           client_secret_path = cfg.oidc.clientSecretPath;
+          pkce.enabled = cfg.oidc.pkce;
         }
         // lib.optionalAttrs (cfg.oidc.allowedUsers != [ ]) {
           allowed_users = cfg.oidc.allowedUsers;

@@ -79,6 +79,12 @@ in
         description = "File containing the Headplane OIDC client secret.";
       };
 
+      pkce = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Whether to use PKCE.";
+      };
+
       disableApiKeyLogin = lib.mkOption {
         type = lib.types.bool;
         default = false;
@@ -139,6 +145,7 @@ in
             issuer = oidcIssuer;
             client_id = cfg.oidc.clientId;
             client_secret_path = cfg.oidc.clientSecretPath;
+            use_pkce = cfg.oidc.pkce;
             disable_api_key_login = cfg.oidc.disableApiKeyLogin;
           };
         })

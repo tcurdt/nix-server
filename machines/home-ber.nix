@@ -24,7 +24,8 @@
     }
 
     ../modules/caddy.nix
-    ../modules/oidc.nix
+
+    ../modules/oidc-pocketid.nix
     ../modules/forgejo.nix
     ../modules/grafana.nix
     ../modules/paperless.nix

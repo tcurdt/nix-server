@@ -42,6 +42,12 @@ in
       default = [ ];
       description = "Extra flags passed to tailscale up.";
     };
+
+    tags = lib.mkOption {
+      type = lib.types.listOf (lib.types.strMatching "tag:[a-z0-9-]+");
+      default = [ "tag:server" ];
+      description = "Tags of the pre-auth key minted by `just join`. The node is owned by these tags instead of a user.";
+    };
   };
 
   config = lib.mkIf cfg.enable {

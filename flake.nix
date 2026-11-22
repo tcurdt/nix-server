@@ -32,8 +32,16 @@
           system = "x86_64-linux";
           specialArgs = { inherit inputs; };
           modules = [
-            inputs.disko.nixosModules.disko
+            # inputs.disko.nixosModules.disko
             ./machines/app.nix
+          ];
+        };
+
+        builder = nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./machines/builder.nix
           ];
         };
 
