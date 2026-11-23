@@ -67,10 +67,10 @@ in
         description = "OIDC client ID used by Headscale.";
       };
 
-      # sudo sh -c 'openssl rand -hex 32 | tr -d "\n" > /secrets/headscale-oidc-client-secret'
+      # sudo sh -c 'openssl rand -hex 32 | tr -d "\n" > /secrets/headscale/oidc-client-secret'
       clientSecretPath = lib.mkOption {
         type = lib.types.str;
-        default = "/secrets/headscale-oidc-client-secret";
+        default = "/secrets/headscale/oidc-client-secret";
         description = "File containing the Headscale OIDC client secret.";
       };
 

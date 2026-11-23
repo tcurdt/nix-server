@@ -182,7 +182,16 @@ in
 
     (lib.mkIf (cfg.server != "") {
       services.my.oidc.implementation = "pocketid";
+      services.my.oidc.provisionUnit = "pocket-id-provision.service";
       services.my.oidc.secrets.${cfg.staticApiKeyFile} = { };
+
+      services.my.secrets.rotate.${cfg.staticApiKeyFile} = {
+        generator = "oidc-secrets.service";
+        restart = [
+          "pocket-id.service"
+          "pocket-id-provision.service"
+        ];
+      };
 
       services.pocket-id = {
         enable = true;

@@ -71,6 +71,13 @@ in
 
     (lib.mkIf (cfg.server != "") {
       services.my.oidc.implementation = "kanidm";
+      # provisioning runs in kanidm's ExecStartPost; it also resets the admin passwords to the files
+      services.my.oidc.provisionUnit = "kanidm.service";
+
+      services.my.secrets.rotate = lib.genAttrs [ cfg.adminPasswordFile cfg.idmAdminPasswordFile ] (_: {
+        generator = "oidc-secrets.service";
+        restart = [ "kanidm.service" ];
+      });
 
       # provisioning runs as the kanidm user
       services.my.oidc.secrets = {

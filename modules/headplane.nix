@@ -33,6 +33,7 @@ in
   imports = [
     ./caddy.nix
     ./headscale.nix
+    ./secrets.nix
   ];
 
   options.services.my.headplane = {
@@ -60,15 +61,26 @@ in
 
     cookieSecretPath = lib.mkOption {
       type = lib.types.str;
-      default = "/secrets/headplane-cookie-secret";
+      default = "/secrets/headplane/cookie-secret";
       description = "File containing the 32 character Headplane cookie secret. Generated if missing.";
     };
 
-    # to rotate: delete the file, restart headplane-secrets and headplane
     apiKeyPath = lib.mkOption {
       type = lib.types.str;
-      default = "/secrets/headplane-api-key";
+      default = "/secrets/headplane/api-key";
       description = "File containing a Headscale API key. Only used when OIDC is enabled. Generated if missing.";
+    };
+
+    apiKeyExpiration = lib.mkOption {
+      type = lib.types.str;
+      default = "90d";
+      description = "Lifetime of the generated Headscale API key. It is rotated before it expires, see apiKeyRotation.";
+    };
+
+    apiKeyRotation = lib.mkOption {
+      type = lib.types.str;
+      default = "monthly";
+      description = "systemd calendar expression for rotating the API key. Must be well inside apiKeyExpiration.";
     };
 
     oidc = {
@@ -85,10 +97,10 @@ in
         description = "OIDC client ID used by Headplane.";
       };
 
-      # sudo sh -c 'openssl rand -hex 32 | tr -d "\n" > /secrets/headplane-oidc-client-secret'
+      # sudo sh -c 'openssl rand -hex 32 | tr -d "\n" > /secrets/headplane/oidc-client-secret'
       clientSecretPath = lib.mkOption {
         type = lib.types.str;
-        default = "/secrets/headplane-oidc-client-secret";
+        default = "/secrets/headplane/oidc-client-secret";
         description = "File containing the Headplane OIDC client secret.";
       };
 
@@ -152,8 +164,42 @@ in
             # headscale is Type=simple, wait for the socket its cli talks to
             for _ in $(seq 30); do [ -S /run/headscale/headscale.sock ] && break; sleep 1; done
           ''
-          + ensureSecret cfg.apiKeyPath "headscale apikeys create --expiration 999d"
+          + ensureSecret cfg.apiKeyPath "headscale apikeys create --expiration ${cfg.apiKeyExpiration}"
         );
+    };
+
+    services.my.secrets.rotate = {
+      ${cfg.cookieSecretPath} = {
+        generator = "headplane-secrets.service";
+        restart = [ "headplane.service" ];
+      };
+    }
+    // lib.optionalAttrs (oidcIssuer != "") {
+      ${cfg.apiKeyPath} = {
+        generator = "headplane-secrets.service";
+        restart = [ "headplane.service" ];
+        # the replaced key would stay valid until it expires
+        postRotate = ''
+          key=$(cat "$old")
+          case $key in
+            hskey-api-*) prefix=''${key:10:12} ;;
+            *) prefix=''${key%%.*} ;;
+          esac
+          ${config.services.headscale.package}/bin/headscale apikeys delete --prefix "$prefix"
+        '';
+      };
+    };
+
+    systemd.services.headplane-api-key-rotate = lib.mkIf (oidcIssuer != "") {
+      description = "Rotate the Headscale API key used by Headplane";
+      startAt = cfg.apiKeyRotation;
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${lib.getExe config.services.my.secrets.package} ${cfg.apiKeyPath}";
+      };
+    };
+    systemd.timers.headplane-api-key-rotate = lib.mkIf (oidcIssuer != "") {
+      timerConfig.Persistent = true;
     };
 
     services.headplane = {

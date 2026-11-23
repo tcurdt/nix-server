@@ -147,6 +147,7 @@ in
 {
   imports = [
     ./caddy.nix
+    ./secrets.nix
   ];
 
   options.services.my.oidc = {
@@ -207,6 +208,12 @@ in
       description = "Issuer URL per client ID, defined by the implementation.";
     };
 
+    provisionUnit = lib.mkOption {
+      type = lib.types.str;
+      internal = true;
+      description = "Unit that pushes the client secrets to the provider. Set by the implementation.";
+    };
+
     secrets = lib.mkOption {
       type = lib.types.attrsOf (lib.types.submodule secretModule);
       default = { };
@@ -244,6 +251,14 @@ in
 
     services.my.oidc.secrets = lib.mapAttrs' (
       _: c: lib.nameValuePair c.secretFile { group = c.secretGroup; }
+    ) cfg.clients;
+
+    services.my.secrets.rotate = lib.mapAttrs' (
+      _: c:
+      lib.nameValuePair c.secretFile {
+        generator = "oidc-secrets.service";
+        restart = [ cfg.provisionUnit ] ++ map (s: "${s}.service") c.services;
+      }
     ) cfg.clients;
 
     systemd.services = {
