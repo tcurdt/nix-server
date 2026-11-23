@@ -163,8 +163,8 @@ in
                 -keyout ${tlsDir}/key.pem -out ${tlsDir}/chain.pem
             fi
             chown kanidm:kanidm ${tlsDir}/key.pem ${tlsDir}/chain.pem
-            chmod 0600 ${tlsDir}/key.pem
-            chmod 0644 ${tlsDir}/chain.pem
+            chmod 0400 ${tlsDir}/key.pem
+            chmod 0444 ${tlsDir}/chain.pem
           '';
         };
 
