@@ -1,8 +1,9 @@
-# Registry of generated secrets plus a `rotate-secrets` command for root.
+# Registry of generated secrets plus a `rotate-secrets` command for root,
+# which rotates all of them. A timer runs it on a schedule.
 #
-# A secret is rotated by moving its file aside, restarting the unit that
-# generates it when missing, restarting the units that consume it and finally
-# running its postRotate hook (with $old pointing at the previous value).
+# Every file is moved aside, the units that generate missing files are
+# restarted, then the units that consume them, and finally each postRotate
+# hook runs (with $old pointing at the previous value).
 {
   config,
   lib,
@@ -43,46 +44,17 @@ let
         esac
       }
 
-      usage() {
-        echo "usage: rotate-secrets [--all | FILE...]"
-        echo "FILE is an absolute path or relative to /secrets. Without arguments the rotatable secrets are listed."
-      }
-
-      if [ $# -eq 0 ]; then
-        for f in "''${files[@]}"; do
-          if [ -e "$f" ]; then
-            printf '%s  %s\n' "$(date -r "$f" '+%F %T')" "$f"
-          else
-            printf '%-19s  %s\n' missing "$f"
-          fi
-        done
-        exit 0
+      if [ $# -gt 0 ]; then
+        echo "usage: rotate-secrets" >&2
+        echo "rotates all generated secrets and restarts the services using them" >&2
+        exit 1
       fi
-
-      case $1 in
-        -h | --help) usage; exit 0 ;;
-      esac
 
       if [ "$(id -u)" -ne 0 ]; then
         echo "rotate-secrets must run as root" >&2
         exit 1
       fi
 
-      selected=()
-      if [ "$1" = --all ]; then
-        selected=("''${files[@]}")
-      else
-        for arg in "$@"; do
-          f=$arg
-          [ -n "''${generator[$f]+x}" ] || f=/secrets/$arg
-          if [ -z "''${generator[$f]+x}" ]; then
-            echo "unknown secret: $arg" >&2
-            usage >&2
-            exit 1
-          fi
-          selected+=("$f")
-        done
-      fi
 
       # unique units, in the order they were first named; systemd orders
       # jobs queued by one command by their After= dependencies anyway
@@ -94,14 +66,14 @@ let
         for u in "''${list[@]}"; do [ "$u" = "$2" ] && return; done
         list+=("$2")
       }
-      for f in "''${selected[@]}"; do
+      for f in "''${files[@]}"; do
         add gens "''${generator[$f]}"
         read -ra us <<<"''${restart[$f]}"
         for u in "''${us[@]}"; do add units "$u"; done
       done
 
       restore() {
-        for f in "''${selected[@]}"; do
+        for f in "''${files[@]}"; do
           if [ ! -s "$f" ] && [ -e "$f.old" ]; then
             mv "$f.old" "$f"
             echo "restored $f" >&2
@@ -109,7 +81,7 @@ let
         done
       }
 
-      for f in "''${selected[@]}"; do
+      for f in "''${files[@]}"; do
         rm -f "$f.old"
         if [ -e "$f" ]; then mv "$f" "$f.old"; fi
       done
@@ -119,7 +91,7 @@ let
         restore
         exit 1
       fi
-      for f in "''${selected[@]}"; do
+      for f in "''${files[@]}"; do
         if [ ! -s "$f" ]; then
           echo "$f was not regenerated" >&2
           restore
@@ -132,12 +104,15 @@ let
         systemctl restart "''${units[@]}"
       fi
 
-      for f in "''${selected[@]}"; do
+      for f in "''${files[@]}"; do
         if [ -e "$f.old" ]; then
           post "$f" "$f.old"
           rm -f "$f.old"
         fi
-        echo "rotated $f"
+      done
+
+      for f in "''${files[@]}"; do
+        printf '%s  %s\n' "$(date -r "$f" '+%F %T')" "$f"
       done
     '';
   };
@@ -171,14 +146,28 @@ in
     description = "Generated secret files that `rotate-secrets` can replace, keyed by path.";
   };
 
-  options.services.my.secrets.package = lib.mkOption {
-    type = lib.types.package;
-    readOnly = true;
-    default = rotateSecrets;
-    description = "The rotate-secrets command.";
+  options.services.my.secrets.rotateAt = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = "monthly";
+    description = ''
+      systemd calendar expression for rotating all secrets. Null disables the timer.
+      Must stay well inside the lifetime of expiring secrets like the Headplane API key.
+    '';
   };
 
   config = lib.mkIf (cfg.rotate != { }) {
     environment.systemPackages = [ rotateSecrets ];
+
+    systemd.services.rotate-secrets = lib.mkIf (cfg.rotateAt != null) {
+      description = "Rotate generated secrets";
+      startAt = cfg.rotateAt;
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = lib.getExe rotateSecrets;
+      };
+    };
+    systemd.timers.rotate-secrets = lib.mkIf (cfg.rotateAt != null) {
+      timerConfig.Persistent = true;
+    };
   };
 }

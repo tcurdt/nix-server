@@ -74,13 +74,7 @@ in
     apiKeyExpiration = lib.mkOption {
       type = lib.types.str;
       default = "90d";
-      description = "Lifetime of the generated Headscale API key. It is rotated before it expires, see apiKeyRotation.";
-    };
-
-    apiKeyRotation = lib.mkOption {
-      type = lib.types.str;
-      default = "monthly";
-      description = "systemd calendar expression for rotating the API key. Must be well inside apiKeyExpiration.";
+      description = "Lifetime of the generated Headscale API key. Must be well above services.my.secrets.rotateAt.";
     };
 
     oidc = {
@@ -188,18 +182,6 @@ in
           ${config.services.headscale.package}/bin/headscale apikeys delete --prefix "$prefix"
         '';
       };
-    };
-
-    systemd.services.headplane-api-key-rotate = lib.mkIf (oidcIssuer != "") {
-      description = "Rotate the Headscale API key used by Headplane";
-      startAt = cfg.apiKeyRotation;
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = "${lib.getExe config.services.my.secrets.package} ${cfg.apiKeyPath}";
-      };
-    };
-    systemd.timers.headplane-api-key-rotate = lib.mkIf (oidcIssuer != "") {
-      timerConfig.Persistent = true;
     };
 
     services.headplane = {
