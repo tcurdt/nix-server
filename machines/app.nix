@@ -35,14 +35,57 @@
   services.my.caddy = {
     enable = true;
 
+    # package = pkgs.caddy.withPlugins {
+    #   plugins = [ "github.com/caddy-dns/acmedns@v0.7.0" ];
+    #   hash = "sha256-ZI3OawB18O3q9P8Ub65AUjTunLdqn316LuXIYk5Qssk=";
+    # };
+
+    # globalConfig = ''
+    #   acme_dns acmedns /secrets/acme-dns/caddy.json
+    #   tls_resolvers 1.1.1.1 8.8.8.8
+    # '';
+
     virtualHosts."files.vafer.org".extraConfig = ''
       root * /srv/files
       file_server
     '';
   };
 
+  # services.acme-dns = {
+  #   enable = true;
+  #   settings = {
+  #     general = {
+  #       listen = "0.0.0.0:53";
+  #       protocol = "both4";
+  #       domain = "acme.vafer.org";
+  #       nsname = "ns.vafer.org";
+  #       nsadmin = "tcurdt.vafer.org";
+  #       records = [
+  #         "acme.vafer.org. NS ns.vafer.org."
+  #       ];
+  #     };
+  #     api = {
+  #       ip = "0.0.0.0";
+  #       port = 8053;
+  #       tls = "none";
+  #       disable_registration = true;
+  #     };
+  #   };
+  # };
+
+  # networking.firewall.allowedTCPPorts = [ 53 ];
+  # networking.firewall.allowedUDPPorts = [ 53 ];
+  # networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 8053 ];
+
+  # systemd.services.caddy = {
+  #   wants = [ "acme-dns.service" ];
+  #   after = [ "acme-dns.service" ];
+  # };
+
   systemd.tmpfiles.rules = [
     "d /srv/files 0755 tcurdt root -"
+    # "d /secrets/acme-dns 0750 root caddy -"
+    # "z /secrets/acme-dns/caddy.json 0640 root caddy -"
   ];
 
   services.my.oidc = {
