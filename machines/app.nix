@@ -159,6 +159,7 @@ in
       allowedUsers = lib.unique (membersOf "git_users" ++ membersOf "git_admins");
       adminUsers = membersOf "git_admins";
     };
+    runners.builder = { };
   };
 
   services.my.tailscale = {

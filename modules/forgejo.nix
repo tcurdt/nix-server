@@ -218,6 +218,38 @@ in
       };
     };
 
+    runners = lib.mkOption {
+      default = { };
+      example = {
+        builder = { };
+      };
+      description = ''
+        Actions runners registered with a shared secret, keyed by runner name.
+        The token comes from the runner machine, see modules/forgejo-runner.nix.
+      '';
+      type = lib.types.attrsOf (
+        lib.types.submodule (
+          { name, ... }:
+          {
+            options = {
+              tokenFile = lib.mkOption {
+                type = lib.types.str;
+                default = "/secrets/forgejo/runners/${name}";
+                description = "Copy of the runner's token, readable by the forgejo group. Put there by `just runner`.";
+              };
+
+              scope = lib.mkOption {
+                type = lib.types.str;
+                default = "";
+                example = "tcurdt/repo";
+                description = "{owner}[/{repo}] the runner is limited to. Empty makes it available to all repositories.";
+              };
+            };
+          }
+        )
+      );
+    };
+
     extraSettings = lib.mkOption {
       type = lib.types.attrsOf lib.types.anything;
       default = { };
@@ -305,6 +337,37 @@ in
       # read by systemd as root, so the file permissions don't matter to forgejo
       serviceConfig.LoadCredential = [ "oidc-client-secret:${cfg.oidc.clientSecretPath}" ];
       preStart = lib.mkAfter syncOidcSource;
+    };
+
+    # idempotent; reruns on switch when the runner list changes and from `just runner`
+    systemd.services.forgejo-runners = lib.mkIf (cfg.runners != { }) {
+      description = "Register the Forgejo Actions runners";
+      wantedBy = [ "multi-user.target" ];
+      requires = [ "forgejo.service" ];
+      after = [ "forgejo.service" ];
+      environment = {
+        FORGEJO_WORK_DIR = config.services.forgejo.stateDir;
+        FORGEJO_CUSTOM = config.services.forgejo.customDir;
+      };
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        User = config.services.forgejo.user;
+        Group = config.services.forgejo.group;
+        WorkingDirectory = config.services.forgejo.stateDir;
+      };
+      script = lib.concatStrings (
+        lib.mapAttrsToList (name: r: ''
+          if [ -r ${q r.tokenFile} ]; then
+            uuid=$(tr -d '[:space:]' < ${q r.tokenFile} \
+              | ${forgejoExe} --config ${q appIni} forgejo-cli actions register \
+                --name ${q name} --scope ${q r.scope} --keep-labels --secret-stdin)
+            echo "runner ${name}: $uuid"
+          else
+            echo "runner ${name}: no token at ${r.tokenFile} yet, run: just runner <machine>"
+          fi
+        '') cfg.runners
+      );
     };
 
     # separate from forgejo, so a membership change only reruns this unit on

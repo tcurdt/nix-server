@@ -23,15 +23,9 @@
       users.users.root.hashedPassword = "$6$Eozf9e/DlpROw8Jb$sfOqOMwgH9fp5hOtUysCTRNdcA1/twTZ8BzosZ3hp8.BGFZG3Ga2z3G3Yq6PWI8F3fpEzpDkNJ.g7ceysygS00";
     }
 
-    ../modules/caddy.nix
     ../modules/tailscale.nix
-
-    ../modules/forgejo.nix
+    ../modules/forgejo-runner.nix
   ];
-
-  services.my.caddy = {
-    enable = true;
-  };
 
   # just join builder
   services.my.tailscale = {
@@ -39,9 +33,11 @@
     server = "head.vafer.org";
   };
 
-  services.my.forgejo = {
-    server = "git.vafer.org";
-    oidc.issuer = "id.vafer.org";
+  # registered on app via: just runner builder
+  # runs-on: nix (on this host, with nix) or ubuntu-latest (podman container)
+  services.my.forgejo-runner = {
+    enable = true;
+    url = "https://git.tail.vafer.org/";
   };
 
   #   services.my.cache-nix = {
