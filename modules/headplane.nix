@@ -111,6 +111,19 @@ in
       };
     };
 
+    certificateDir = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "/secrets/letsencrypt/headplane.tail.example.org";
+      description = "Directory with cert.pem and key.pem for Caddy. Null lets Caddy obtain a certificate itself.";
+    };
+
+    tailnetOnly = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Drop requests not coming from Tailscale addresses. Needs a server name of its own.";
+    };
+
     extraSettings = lib.mkOption {
       type = lib.types.attrsOf lib.types.anything;
       default = { };
@@ -130,6 +143,10 @@ in
       {
         assertion = headscale.server != "";
         message = "services.my.headscale.server must be set when services.my.headplane.server is set.";
+      }
+      {
+        assertion = !(cfg.tailnetOnly || cfg.certificateDir != null) || cfg.server != headscale.server;
+        message = "services.my.headplane.tailnetOnly and certificateDir need a server name other than Headscale's.";
       }
     ];
 
@@ -218,11 +235,31 @@ in
 
     services.my.caddy = {
       enable = true;
-      # an exact / match, headscale serves nothing there
-      virtualHosts.${cfg.server}.extraConfig = ''
-        reverse_proxy /admin* ${cfg.address}:${toString cfg.port}
-        redir / /admin 302
-      '';
+      virtualHosts.${cfg.server}.extraConfig =
+        lib.optionalString (cfg.certificateDir != null) ''
+          tls ${cfg.certificateDir}/cert.pem ${cfg.certificateDir}/key.pem
+        ''
+        + (
+          let
+            # an exact / match, headscale serves nothing there
+            routes = ''
+              reverse_proxy /admin* ${cfg.address}:${toString cfg.port}
+              redir / /admin 302
+            '';
+          in
+          if cfg.tailnetOnly then
+            ''
+              @outside not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+              handle @outside {
+                abort
+              }
+              handle {
+                ${routes}
+              }
+            ''
+          else
+            routes
+        );
     };
 
   };

@@ -25,6 +25,7 @@
 
     ../modules/caddy.nix
     ../modules/tailscale.nix
+    ../modules/acme-dns-client.nix
 
     ../modules/oidc-kanidm.nix
     ../modules/headscale.nix
@@ -124,8 +125,8 @@
 
     clients.headplane = {
       name = "Headplane";
-      callbackURLs = [ "https://head.vafer.org/admin/oidc/callback" ];
-      launchURL = "https://head.vafer.org/admin";
+      callbackURLs = [ "${config.services.my.headplane.url}/admin/oidc/callback" ];
+      launchURL = "${config.services.my.headplane.url}/admin";
       secretFile = config.services.my.headplane.oidc.clientSecretPath;
       secretGroup = config.services.headscale.group;
       allowedGroups = [ "tailnet_admins" ];
@@ -137,10 +138,25 @@
     server = "head.vafer.org";
     domain = "tail.vafer.org";
     oidc.issuer = config.services.my.oidc.issuers.headscale;
+    aliases."headplane.tail.vafer.org" = "app.tail.vafer.org";
+  };
+
+  services.my.acme-dns-client = {
+    email = config.services.my.caddy.acme.email;
+    # one wildcard for everything inside the tailnet, public DNS only needs
+    #   _acme-challenge.tail.vafer.org. NS acme.tail.vafer.org.
+    #   acme.tail.vafer.org.            A  <app public ip>
+    certs."tail.vafer.org" = {
+      domains = [ "*.tail.vafer.org" ];
+      group = config.services.caddy.group;
+      reload = [ "caddy.service" ];
+    };
   };
 
   services.my.headplane = {
-    server = "head.vafer.org";
+    server = "headplane.tail.vafer.org";
+    certificateDir = config.services.my.acme-dns-client.certs."tail.vafer.org".directory;
+    tailnetOnly = true;
     oidc.issuer = config.services.my.oidc.issuers.headplane;
   };
 

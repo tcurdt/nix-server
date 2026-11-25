@@ -14,6 +14,9 @@
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
 
+    acme-dns-client.url = "github:tcurdt/acme-dns-client";
+    acme-dns-client.inputs.nixpkgs.follows = "nixpkgs";
+
   };
 
   outputs =
