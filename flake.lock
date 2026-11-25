@@ -8,11 +8,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795471136,
-        "narHash": "sha256-nKJk/HD0d8E9z2dQsE0SA7b1S9y6mqE4t6baUX839eg=",
+        "lastModified": 1795627325,
+        "narHash": "sha256-oBGQMTZTpY2CM1Z2K0DZGAKwkdizEV/vOdYoCCt7/KI=",
         "owner": "tcurdt",
         "repo": "acme-dns-client",
-        "rev": "58ea290e3040507ed862683ac76061bbec9d7357",
+        "rev": "f17524e2827189a5d582db93b1b17f4cf1506b9e",
         "type": "github"
       },
       "original": {

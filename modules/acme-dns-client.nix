@@ -74,10 +74,7 @@ let
       failed=0
       ${lib.concatMapStrings (c: ''
         echo "checking ${c.name}"
-        # --domain is mandatory on the command line, the TOML domains alone are rejected
-        if ! acme-dns-client --config ${q (configPath c)} ${
-          lib.concatMapStringsSep " " (d: "--domain ${q d}") c.domains
-        }; then
+        if ! acme-dns-client --config ${q (configPath c)}; then
           echo "${c.name}: acme-dns-client failed" >&2
           failed=1
         fi
