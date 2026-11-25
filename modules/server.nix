@@ -95,6 +95,10 @@
     # "vm.overcommit_memory" = 1;
   };
 
+  # services reach their own files below, the directory itself stays unlistable.
+  # pinned, creating entries below it must not leave it locked down
+  systemd.tmpfiles.rules = [ "d /secrets 0711 root root - -" ];
+
   # networking
 
   # networking.enableIPv6 = false;
