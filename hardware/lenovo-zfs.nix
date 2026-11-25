@@ -44,7 +44,10 @@
             size = "8G";
             content = {
               type = "swap";
-              extraArgs = [ "-L" "swap" ];
+              extraArgs = [
+                "-L"
+                "swap"
+              ];
             };
           };
           root = {

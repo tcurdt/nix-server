@@ -139,13 +139,14 @@ in
       }
     ];
 
-    systemd.tmpfiles.rules =
-      [ "z ${cfg.secretKeyPath} 0640 root grafana - -" ]
-      ++ lib.optional (oidcIssuer != "") "z ${cfg.oidc.clientSecretPath} 0640 root grafana - -"
-      ++ lib.optionals hasDomainCertificate [
-        "z ${cfg.domain_crt} 0644 root ${config.services.caddy.group} - -"
-        "z ${cfg.domain_key} 0640 root ${config.services.caddy.group} - -"
-      ];
+    systemd.tmpfiles.rules = [
+      "z ${cfg.secretKeyPath} 0640 root grafana - -"
+    ]
+    ++ lib.optional (oidcIssuer != "") "z ${cfg.oidc.clientSecretPath} 0640 root grafana - -"
+    ++ lib.optionals hasDomainCertificate [
+      "z ${cfg.domain_crt} 0644 root ${config.services.caddy.group} - -"
+      "z ${cfg.domain_key} 0640 root ${config.services.caddy.group} - -"
+    ];
 
     services.grafana = {
       enable = true;

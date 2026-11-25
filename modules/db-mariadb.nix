@@ -67,9 +67,9 @@ let
   mkClientArgs =
     instanceCfg:
     if instanceCfg.unixSocketDir != null then
-      ''--socket=${lib.escapeShellArg (mkSocketPath instanceCfg)}''
+      "--socket=${lib.escapeShellArg (mkSocketPath instanceCfg)}"
     else
-      ''--host=${lib.escapeShellArg instanceCfg.listenAddress} --port=${toString instanceCfg.port} --protocol=TCP'';
+      "--host=${lib.escapeShellArg instanceCfg.listenAddress} --port=${toString instanceCfg.port} --protocol=TCP";
 
   mkEnsureDatabasesScript =
     instance: instanceCfg:
