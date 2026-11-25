@@ -239,6 +239,23 @@ in
       };
     };
 
+    # the timer unit above is inactive between runs, so a switch doesn't rerun
+    # it. this one stays active and its script embeds the aliases, so a changed
+    # alias gets applied on switch instead of at the next timer run.
+    systemd.services.headscale-apply-aliases = lib.mkIf (cfg.aliases != { }) {
+      description = "Resolve Headscale DNS aliases after a change";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "headscale.service" ];
+      requires = [ "headscale.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        User = config.services.headscale.user;
+        Group = config.services.headscale.group;
+        ExecStart = lib.getExe syncAliases;
+      };
+    };
+
     services.my.caddy = {
       enable = true;
       virtualHosts.${cfg.server}.extraConfig = ''

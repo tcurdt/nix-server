@@ -1,9 +1,16 @@
 {
   config,
-  # pkgs,
+  lib,
+  pkgs,
   # inputs,
   ...
 }:
+let
+  # kanidm group members are authoritative from here (provision overwrites them)
+  membersOf =
+    group:
+    lib.attrNames (lib.filterAttrs (_: u: lib.elem group u.groups) config.services.my.oidc.users);
+in
 {
 
   networking.hostName = "app";
@@ -30,6 +37,7 @@
     ../modules/oidc-kanidm.nix
     ../modules/headscale.nix
     ../modules/headplane.nix
+    ../modules/forgejo.nix
 
   ];
 
@@ -52,6 +60,8 @@
     groups = {
       tailnet_users.displayName = "Tailnet Users";
       tailnet_admins.displayName = "Tailnet Admins";
+      git_users.displayName = "Git Users";
+      git_admins.displayName = "Git Admins";
     };
 
     # users are provisioned without credentials, enroll a passkey via a reset link:
@@ -67,6 +77,8 @@
         groups = [
           "tailnet_users"
           "tailnet_admins"
+          "git_users"
+          "git_admins"
         ];
       };
     };
@@ -89,6 +101,19 @@
       allowedGroups = [ "tailnet_admins" ];
       services = [ "headplane" ];
     };
+
+    clients.forgejo = {
+      name = "Forgejo";
+      callbackURLs = [ config.services.my.forgejo.oidc.callbackURL ];
+      launchURL = config.services.my.forgejo.url;
+      secretFile = config.services.my.forgejo.oidc.clientSecretPath;
+      secretGroup = config.services.forgejo.group;
+      allowedGroups = [
+        "git_users"
+        "git_admins"
+      ];
+      services = [ "forgejo" ];
+    };
   };
 
   services.my.headscale = {
@@ -96,6 +121,7 @@
     domain = "tail.vafer.org";
     oidc.issuer = config.services.my.oidc.issuers.headscale;
     aliases."headplane.tail.vafer.org" = "app.tail.vafer.org";
+    aliases."git.tail.vafer.org" = "app.tail.vafer.org";
   };
 
   services.my.acme-dns-client = {
@@ -116,6 +142,23 @@
     certificateDir = config.services.my.acme-dns-client.certs."tail.vafer.org".directory;
     tailnetOnly = true;
     oidc.issuer = config.services.my.oidc.issuers.headplane;
+  };
+
+  # git over ssh: forgejo@git.tail.vafer.org:<owner>/<repo>.git
+  services.my.forgejo = {
+    server = "git.tail.vafer.org";
+    package = pkgs.forgejo;
+    certificateDir = config.services.my.acme-dns-client.certs."tail.vafer.org".directory;
+    tailnetOnly = true;
+    oidc = {
+      issuer = config.services.my.oidc.issuers.forgejo;
+      name = "kanidm";
+      # groups claim carries SPNs
+      adminGroup = "git_admins@${config.services.my.oidc.domain}";
+      # synced on deploy
+      allowedUsers = lib.unique (membersOf "git_users" ++ membersOf "git_admins");
+      adminUsers = membersOf "git_admins";
+    };
   };
 
   services.my.tailscale = {
