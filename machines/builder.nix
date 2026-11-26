@@ -37,7 +37,7 @@
   # runs-on: nix (on this host, with nix) or ubuntu-latest (podman container)
   services.my.forgejo-runner = {
     enable = true;
-    url = "https://git.tail.vafer.org/";
+    connections.app.url = "https://git.tail.vafer.org/";
   };
 
   #   services.my.cache-nix = {

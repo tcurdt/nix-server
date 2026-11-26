@@ -160,6 +160,7 @@ in
       adminUsers = membersOf "git_admins";
     };
     runners.builder = { };
+    runners.home-ber = { };
   };
 
   services.my.tailscale = {

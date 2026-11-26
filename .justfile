@@ -37,27 +37,35 @@ join machine:
     read -r control tags keyfile <<< "$out"
     echo "joining {{ machine }} via $control as $tags"
     key=$(ssh "$control" sudo headscale preauthkeys create --tags "$tags" --expiration 5m)
-    printf '%s' "$key" | ssh {{ machine }} "sudo install -d -m 700 $(dirname "$keyfile") && sudo sh -c 'umask 077; cat > $keyfile' && sudo systemctl restart tailscaled-autoconnect"
+    printf '%s' "$key" | ssh {{ machine }} "sudo mkdir -p $(dirname "$keyfile") && sudo sh -c 'umask 077; cat > $keyfile' && sudo systemctl restart tailscaled-autoconnect"
 
-# copy a runner's token to the forgejo machine that lists it and register it there
+# copy each of a runner's tokens to the forgejo machine it connects to and register it there
 runner machine:
     #!/usr/bin/env bash
     set -euo pipefail
     out=$(nix eval --raw .#nixosConfigurations --apply 'cs:
       let
         r = cs."{{ machine }}".config.services.my.forgejo-runner or { };
-        servers = builtins.filter
-          (n: (cs.${n}.config.services.my.forgejo.runners or { }) ? ${r.name})
-          (builtins.attrNames cs);
+        norm = u: if builtins.match ".*/" u != null then u else "${u}/";
+        serverFor = conn: c:
+          let
+            servers = builtins.filter
+              (n: let f = cs.${n}.config.services.my.forgejo or { }; in
+                (f.server or "") != "" && norm f.url == norm c.url && (f.runners or { }) ? ${r.name})
+              (builtins.attrNames cs);
+          in
+            if servers == [ ] then throw "{{ machine }}: connection ${conn}: no machine serves ${c.url} with services.my.forgejo.runners.${r.name}"
+            else let s = builtins.head servers; in
+              "${s} ${conn} ${c.tokenFile} ${cs.${s}.config.services.my.forgejo.runners.${r.name}.tokenFile}\n";
       in
         if !(cs ? "{{ machine }}") then throw "{{ machine }}: no such machine in this flake"
         else if !(r.enable or false) then throw "{{ machine }}: services.my.forgejo-runner is not enabled"
-        else if servers == [ ] then throw "{{ machine }}: no services.my.forgejo.runners.${r.name} in this flake"
-        else
-          let server = builtins.head servers; in
-          "${server} ${r.name} ${r.tokenFile} ${cs.${server}.config.services.my.forgejo.runners.${r.name}.tokenFile}"')
-    read -r server name tokenfile copy <<< "$out"
-    echo "registering runner $name from {{ machine }} on $server"
-    ssh {{ machine }} sudo cat "$tokenfile" \
-      | ssh "$server" "sudo install -D -m 0640 -o root -g forgejo /dev/stdin $copy && sudo systemctl restart forgejo-runners && sudo journalctl -u forgejo-runners -n 5 --no-pager -o cat"
-    ssh {{ machine }} sudo systemctl restart "forgejo-runner-$name"
+        else builtins.concatStringsSep "" (builtins.attrValues (builtins.mapAttrs serverFor r.connections))')
+    while read -r server conn tokenfile copy; do
+      echo "registering {{ machine }} ($conn) on $server"
+      ssh -n {{ machine }} sudo cat "$tokenfile" \
+        | ssh "$server" "sudo install -D -m 0640 -o root -g forgejo /dev/stdin $copy && sudo systemctl restart forgejo-runners && sudo journalctl -u forgejo-runners -n 5 --no-pager -o cat"
+    done <<< "$out"
+    unit=$(nix eval --raw .#nixosConfigurations.{{ machine }}.config.services.my.forgejo-runner.unit)
+    # the unit name contains a backslash (home\x2dber), quote it for the remote shell
+    ssh {{ machine }} "sudo systemctl restart $(printf '%q' "$unit")"

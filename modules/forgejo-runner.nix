@@ -1,17 +1,20 @@
 # Forgejo Actions runner, registered with a shared secret instead of a
-# registration token:
+# registration token. One runner process can serve several Forgejo instances
+# (connections); they share the capacity, the podman and the host.
 #
-#   1. deploy the runner machine; it generates its token if missing
-#   2. add services.my.forgejo.runners.<name> on the Forgejo machine and deploy
-#   3. just runner <machine>   (copies the token over, Forgejo registers it)
+#   1. deploy the runner machine; it generates a token per connection if missing
+#   2. add services.my.forgejo.runners.<name> on each Forgejo machine and deploy
+#   3. just runner <machine>   (copies each token over, Forgejo registers it)
 #
 # Forgejo derives the runner UUID from the first 16 characters of the token.
 # They are fixed per runner name, so the UUID is known here at eval time; the
-# remaining 24 random hex characters are the actual secret.
+# remaining 24 random hex characters are the actual secret, separate for each
+# connection so one instance can't impersonate the runner on another.
 {
   config,
   lib,
   pkgs,
+  utils,
   ...
 }:
 
@@ -44,8 +47,13 @@ let
   part = start: len: builtins.substring start len hex;
   uuid = "${part 0 8}-${part 8 4}-${part 12 4}-${part 16 4}-${part 20 12}";
 
-  hasContainerLabels = lib.any (l: lib.hasInfix ":docker" l) cfg.labels;
-  runnerUnit = "forgejo-runner-${cfg.name}.service";
+  allLabels =
+    cfg.labels
+    ++ lib.concatMap (c: lib.optionals (c.labels != null) c.labels) (lib.attrValues cfg.connections);
+  hasContainerLabels = lib.any (l: lib.hasInfix ":docker" l) allLabels;
+  # the upstream module escapes the instance name, home-ber -> home\x2dber
+  runnerService = "forgejo-runner-${utils.escapeSystemdPath cfg.name}";
+  runnerUnit = "${runnerService}.service";
 
   user = "forgejo-runner";
   podman = config.virtualisation.podman.package;
@@ -57,22 +65,47 @@ in
   options.services.my.forgejo-runner = {
     enable = lib.mkEnableOption "a Forgejo Actions runner";
 
-    url = lib.mkOption {
-      type = lib.types.str;
-      example = "https://git.example.org/";
-      description = "Forgejo instance the runner connects to.";
-    };
-
     name = lib.mkOption {
       type = lib.types.str;
       default = config.networking.hostName;
-      description = "Runner name; must match services.my.forgejo.runners.<name> on the Forgejo machine.";
+      description = "Runner name; must match services.my.forgejo.runners.<name> on the Forgejo machines.";
     };
 
-    tokenFile = lib.mkOption {
-      type = lib.types.str;
-      default = "/secrets/forgejo-runner/token";
-      description = "File with the 40 character runner token. Generated if missing.";
+    connections = lib.mkOption {
+      example = {
+        public.url = "https://git.example.org/";
+        home = {
+          url = "https://git.home/";
+          labels = [ "nix:host" ];
+        };
+      };
+      description = "Forgejo instances the runner takes jobs from, keyed by a connection name.";
+      type = lib.types.attrsOf (
+        lib.types.submodule (
+          { name, ... }:
+          {
+            options = {
+              url = lib.mkOption {
+                type = lib.types.str;
+                example = "https://git.example.org/";
+                description = "Forgejo instance. `just runner` finds the machine whose services.my.forgejo.url matches.";
+              };
+
+              tokenFile = lib.mkOption {
+                type = lib.types.str;
+                default = "/secrets/forgejo-runner/${name}";
+                description = "File with the 40 character runner token for this instance. Generated if missing.";
+              };
+
+              labels = lib.mkOption {
+                type = lib.types.nullOr (lib.types.listOf lib.types.str);
+                default = null;
+                description = "Labels offered to this instance. Null uses services.my.forgejo-runner.labels.";
+              };
+            };
+          }
+        )
+      );
     };
 
     labels = lib.mkOption {
@@ -146,11 +179,29 @@ in
       default = uuid;
       description = "Derived runner UUID.";
     };
+
+    unit = lib.mkOption {
+      type = lib.types.str;
+      readOnly = true;
+      default = runnerUnit;
+      description = "systemd unit of the runner.";
+    };
   };
 
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       {
+        assertions = [
+          {
+            assertion = cfg.connections != { };
+            message = "services.my.forgejo-runner.connections is empty.";
+          }
+          {
+            assertion = lib.allUnique (lib.mapAttrsToList (_: c: c.tokenFile) cfg.connections);
+            message = "services.my.forgejo-runner.connections need separate token files.";
+          }
+        ];
+
         # a static user instead of the module's DynamicUser: rootless podman
         # needs subordinate uid ranges, and the podman api runs as the same user
         users.users.${user} = {
@@ -170,8 +221,8 @@ in
             Type = "oneshot";
             RemainAfterExit = true;
           };
-          script = ''
-            f=${lib.escapeShellArg cfg.tokenFile}
+          script = lib.concatMapStrings (c: ''
+            f=${lib.escapeShellArg c.tokenFile}
             if [ ! -s "$f" ]; then
               mkdir -p "$(dirname "$f")"
               (umask 077 && printf '%s%s' ${tokenPrefix} "$(openssl rand -hex 12)" > "$f")
@@ -186,7 +237,7 @@ in
             esac
             chown root:root "$f"
             chmod 0600 "$f"
-          '';
+          '') (lib.attrValues cfg.connections);
         };
 
         services.forgejo-runner.instances.${cfg.name} = {
@@ -221,17 +272,21 @@ in
               # always resolve the label's image from the registry
               force_pull = true;
             };
-            server.connections.default = {
-              inherit (cfg) url;
-              inherit uuid;
-              token = null;
-            };
+            server.connections = lib.mapAttrs (
+              _: c:
+              {
+                inherit (c) url;
+                inherit uuid;
+                token = null;
+              }
+              // lib.optionalAttrs (c.labels != null) { inherit (c) labels; }
+            ) cfg.connections;
           };
           # read by systemd via LoadCredential
-          secrets.server.connections.default.token_url = cfg.tokenFile;
+          secrets.server.connections = lib.mapAttrs (_: c: { token_url = c.tokenFile; }) cfg.connections;
         };
 
-        systemd.services."forgejo-runner-${cfg.name}" = {
+        systemd.services.${runnerService} = {
           # unregistered runners fail to connect; keep retrying until `just runner` was run
           startLimitIntervalSec = 0;
           serviceConfig = {
@@ -280,7 +335,7 @@ in
           };
         };
 
-        systemd.services."forgejo-runner-${cfg.name}" = {
+        systemd.services.${runnerService} = {
           after = [ "forgejo-runner-podman.service" ];
           environment.DOCKER_HOST = podmanUrl;
         };

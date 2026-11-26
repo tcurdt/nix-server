@@ -15,6 +15,25 @@ let
       cfg.oidc.issuer
     else
       "https://${cfg.oidc.issuer}";
+  oidcOrigin = lib.head (builtins.match "([a-z]+://[^/]+).*" oidcIssuer);
+
+  # generic_oauth has no discovery
+  oidcEndpoints =
+    {
+      pocketid = {
+        name = "Pocket ID";
+        auth_url = "${oidcIssuer}/authorize";
+        token_url = "${oidcIssuer}/api/oidc/token";
+        api_url = "${oidcIssuer}/api/oidc/userinfo";
+      };
+      kanidm = {
+        name = "Kanidm";
+        auth_url = "${oidcOrigin}/ui/oauth2";
+        token_url = "${oidcOrigin}/oauth2/token";
+        api_url = "${oidcIssuer}/userinfo";
+      };
+    }
+    .${cfg.oidc.provider};
 in
 {
   imports = [
@@ -72,6 +91,15 @@ in
         description = "OIDC issuer URL or hostname. Empty disables OIDC login.";
       };
 
+      provider = lib.mkOption {
+        type = lib.types.enum [
+          "pocketid"
+          "kanidm"
+        ];
+        default = "pocketid";
+        description = "OIDC provider behind the issuer; picks the endpoints since Grafana has no discovery.";
+      };
+
       clientId = lib.mkOption {
         type = lib.types.str;
         default = "grafana";
@@ -98,10 +126,13 @@ in
       };
 
       adminGroup = lib.mkOption {
-        type = lib.types.nullOr (lib.types.strMatching "[A-Za-z0-9_]+");
+        type = lib.types.nullOr (lib.types.strMatching "[A-Za-z0-9_.@-]+");
         default = null;
         example = "grafana_admins";
-        description = "Pocket ID group whose members receive Grafana administrator privileges.";
+        description = ''
+          Value in the groups claim whose members receive Grafana administrator privileges.
+          Kanidm puts SPNs there, e.g. grafana_admins@id.example.org.
+        '';
       };
 
       settings = lib.mkOption {
@@ -177,14 +208,16 @@ in
             lib.recursiveUpdate (lib.optionalAttrs (oidcIssuer != "") {
               "auth.generic_oauth" = {
                 enabled = true;
-                name = "Pocket ID";
+                inherit (oidcEndpoints)
+                  name
+                  auth_url
+                  token_url
+                  api_url
+                  ;
                 allow_sign_up = cfg.oidc.allowSignUp;
                 client_id = cfg.oidc.clientId;
                 client_secret = "$__file{${cfg.oidc.clientSecretPath}}";
                 scopes = cfg.oidc.scopes + lib.optionalString (cfg.oidc.adminGroup != null) " groups";
-                auth_url = "${oidcIssuer}/authorize";
-                token_url = "${oidcIssuer}/api/oidc/token";
-                api_url = "${oidcIssuer}/api/oidc/userinfo";
                 use_pkce = true;
               }
               // lib.optionalAttrs (cfg.oidc.adminGroup != null) {

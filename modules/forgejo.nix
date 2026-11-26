@@ -348,20 +348,25 @@ in
       environment = {
         FORGEJO_WORK_DIR = config.services.forgejo.stateDir;
         FORGEJO_CUSTOM = config.services.forgejo.customDir;
+        # forgejo dies without it; systemd only sets it along with User=
+        HOME = config.services.forgejo.stateDir;
       };
+      # runs as root to read the tokens, /secrets may not be traversable by
+      # forgejo; only the cli runs as forgejo
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
-        User = config.services.forgejo.user;
-        Group = config.services.forgejo.group;
         WorkingDirectory = config.services.forgejo.stateDir;
       };
       script = lib.concatStrings (
         lib.mapAttrsToList (name: r: ''
           if [ -r ${q r.tokenFile} ]; then
+            # --secret-stdin is a string flag upstream; it needs a (ignored) value
             uuid=$(tr -d '[:space:]' < ${q r.tokenFile} \
-              | ${forgejoExe} --config ${q appIni} forgejo-cli actions register \
-                --name ${q name} --scope ${q r.scope} --keep-labels --secret-stdin)
+              | ${pkgs.util-linux}/bin/setpriv \
+                --reuid=${q config.services.forgejo.user} --regid=${q config.services.forgejo.group} --init-groups \
+                ${forgejoExe} --config ${q appIni} forgejo-cli actions register \
+                --name ${q name} --scope ${q r.scope} --keep-labels --secret-stdin=-)
             echo "runner ${name}: $uuid"
           else
             echo "runner ${name}: no token at ${r.tokenFile} yet, run: just runner <machine>"
