@@ -10,7 +10,10 @@
     profile = import inputs.user.profile.tcurdt;
     shell = pkgs.bash;
 
-    openssh.authorizedKeys.keyFiles = [ ../keys/tcurdt.pub ];
+    openssh.authorizedKeys.keyFiles = [
+      ../keys/tcurdt.pub
+      ../keys/tcurdt-ed25519.pub
+    ];
     hashedPassword = lib.mkIf (config.users.users.root.hashedPasswordFile == null) (lib.mkDefault "*");
   };
 }

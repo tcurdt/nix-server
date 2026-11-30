@@ -236,6 +236,12 @@
       # AllowUsers = [];
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
+      # no rsa, no ecdsa. unknown names keep sshd from starting
+      PubkeyAcceptedAlgorithms = lib.concatStringsSep "," [
+        "ssh-ed25519"
+        "sk-ssh-ed25519@openssh.com"
+        "ssh-mldsa44-ed25519"
+      ];
     };
     extraConfig = ''
       IgnoreRhosts yes
