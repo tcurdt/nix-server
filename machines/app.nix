@@ -44,10 +44,26 @@ in
   services.my.caddy = {
     enable = true;
 
-    virtualHosts."files.vafer.org".extraConfig = ''
-      root * /srv/files
-      file_server
-    '';
+    # new passphrase for files.vafer.org/secret: sudo rotate-caddy-files-secret
+    basicAuth.files = {
+      user = "files";
+      file = "/secrets/caddy/files/secret";
+    };
+
+    virtualHosts."files.vafer.org".extraConfig =
+      let
+        auth = config.services.my.caddy.basicAuth.files;
+      in
+      ''
+        root * /srv/files
+
+        @secret path /secret /secret/*
+        basic_auth @secret {
+          ${auth.user} {file.${auth.file}}
+        }
+
+        file_server
+      '';
   };
 
   systemd.tmpfiles.rules = [
