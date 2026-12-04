@@ -3,27 +3,42 @@
   pkgs,
   lib,
   config,
+  options,
   ...
 }:
+let
+  isDarwin = options ? launchd;
+in
 {
-  users.users.tcurdt = {
-    profile = import inputs.user.profile.tcurdt;
-    shell = pkgs.bash;
+  config.users.users.tcurdt = lib.mkMerge [
+    {
+      profile = import inputs.user.lib.profiles.tcurdt;
 
-    openssh.authorizedKeys.keyFiles = [
-      ../keys/tcurdt.pub
-      ../keys/tcurdt-ed25519.pub
-    ];
-    hashedPassword = lib.mkIf (config.users.users.tcurdt.hashedPasswordFile == null) (
-      lib.mkDefault "*"
-    );
+      openssh.authorizedKeys.keyFiles = [
+        ../keys/tcurdt.pub
+        ../keys/tcurdt-ed25519.pub
+      ];
+    }
 
-    isNormalUser = true;
-    extraGroups = [
-      "wheel"
-      "docker"
-      "networkmanager"
-    ];
+    # macOS owns the account; nix-darwin only needs to know where home is.
+    # The login shell stays the macOS default (zsh).
+    (lib.optionalAttrs isDarwin {
+      home = "/Users/tcurdt";
+    })
 
-  };
+    (lib.optionalAttrs (!isDarwin) {
+      shell = pkgs.bash;
+
+      hashedPassword = lib.mkIf (config.users.users.tcurdt.hashedPasswordFile == null) (
+        lib.mkDefault "*"
+      );
+
+      isNormalUser = true;
+      extraGroups = [
+        "wheel"
+        "docker"
+        "networkmanager"
+      ];
+    })
+  ];
 }

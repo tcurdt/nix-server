@@ -7,7 +7,7 @@
 }:
 {
   users.users.root = {
-    profile = import inputs.user.profile.tcurdt;
+    profile = import inputs.user.lib.profiles.tcurdt;
     shell = pkgs.bash;
 
     openssh.authorizedKeys.keyFiles = [

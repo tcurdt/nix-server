@@ -21,6 +21,26 @@
         "type": "github"
       }
     },
+    "darwin": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796352728,
+        "narHash": "sha256-WCJhx2FSyKfD6WUafVV0uQdMSzxHh6deihCY1P5zvRg=",
+        "owner": "nix-darwin",
+        "repo": "nix-darwin",
+        "rev": "577bc862f3874459327c8b4cdf40c276c7e3f496",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-darwin",
+        "repo": "nix-darwin",
+        "type": "github"
+      }
+    },
     "disko": {
       "inputs": {
         "nixpkgs": [
@@ -61,11 +81,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1795911899,
-        "narHash": "sha256-OKvZpNQnLc24N/vuklyiHDYmFT4ZQRb5b3Rovh1/Hkg=",
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "e713fda5ec9fad59317d86214b1ee646a11896ea",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
         "type": "github"
       },
       "original": {
@@ -78,6 +98,7 @@
     "root": {
       "inputs": {
         "acme-dns-client": "acme-dns-client",
+        "darwin": "darwin",
         "disko": "disko",
         "nixpkgs": "nixpkgs",
         "user": "user"
@@ -100,11 +121,11 @@
     },
     "user": {
       "locked": {
-        "lastModified": 1795301380,
-        "narHash": "sha256-jRTNQ44+yA8BTYUZzn+cjRl4Wa31yavmBYqxcCikRpo=",
+        "lastModified": 1796418036,
+        "narHash": "sha256-z9111DZZKfdm41NAWZeb/i7HcKnjm6kf9K22hnK859g=",
         "owner": "tcurdt",
         "repo": "nix-user",
-        "rev": "eb252684282ce3636d875a766e312bea218c0d22",
+        "rev": "732b422a4df9357ffa4b92db728ce678ed6e1655",
         "type": "github"
       },
       "original": {

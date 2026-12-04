@@ -5,6 +5,9 @@
 
     user.url = "github:tcurdt/nix-user";
 
+    darwin.url = "github:nix-darwin/nix-darwin";
+    darwin.inputs.nixpkgs.follows = "nixpkgs";
+
     # comin.url = "github:nlewo/comin";
     # comin.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -25,23 +28,32 @@
       # comin,
       # formcha,
       disko,
+      darwin,
       ...
     }@inputs:
     {
 
+      darwinConfigurations = {
+
+        shodan = darwin.lib.darwinSystem {
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./machines/macbook-pro.nix
+          ];
+        };
+
+      };
+
       nixosConfigurations = {
 
         app = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
           specialArgs = { inherit inputs; };
           modules = [
-            # inputs.disko.nixosModules.disko
             ./machines/app.nix
           ];
         };
 
         builder = nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
           specialArgs = { inherit inputs; };
           modules = [
             ./machines/builder.nix

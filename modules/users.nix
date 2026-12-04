@@ -1,10 +1,26 @@
-{ inputs, ... }:
 {
+  inputs,
+  lib,
+  options,
+  ...
+}:
+let
+  isDarwin = options ? launchd;
+in
+{
+  # one module for both platforms; the flake exports it under both names
   imports = [ inputs.user.nixosModules.profiles ];
 
-  programs.bash.enable = true;
-  security.sudo.wheelNeedsPassword = false;
-  security.sudo.execWheelOnly = true;
+  config = lib.mkMerge [
+    {
+      programs.bash.enable = true;
+    }
 
-  users.mutableUsers = false;
+    (lib.optionalAttrs (!isDarwin) {
+      security.sudo.wheelNeedsPassword = false;
+      security.sudo.execWheelOnly = true;
+
+      users.mutableUsers = false;
+    })
+  ];
 }
