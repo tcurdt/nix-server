@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 {
 
   networking.hostName = "shodan";
@@ -25,6 +25,7 @@
   security.pam.services.sudo_local.touchIdAuth = true;
 
   users.users.tcurdt.profile = {
+    packages = [ pkgs.nixd ]; # language server for zed
     sessionVariables.JAVA_HOME = "/opt/homebrew/opt/openjdk";
     sessionPath = [ ".cargo/bin" ];
   };
