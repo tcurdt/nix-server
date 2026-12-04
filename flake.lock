@@ -121,11 +121,11 @@
     },
     "user": {
       "locked": {
-        "lastModified": 1796418036,
-        "narHash": "sha256-z9111DZZKfdm41NAWZeb/i7HcKnjm6kf9K22hnK859g=",
+        "lastModified": 1796422787,
+        "narHash": "sha256-slX+UdweTwtz0YVNLJioofCwo/dDGLu7MnpnYZHFO3M=",
         "owner": "tcurdt",
         "repo": "nix-user",
-        "rev": "732b422a4df9357ffa4b92db728ce678ed6e1655",
+        "rev": "97fa52adaa2857d9d6510e39c2ddce216b0c3fed",
         "type": "github"
       },
       "original": {
