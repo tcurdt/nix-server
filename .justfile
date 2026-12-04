@@ -6,6 +6,10 @@ check:
 update:
     nix flake update
 
+# build and activate the nix-darwin config matching this Mac's hostname
+darwin:
+    sudo darwin-rebuild switch --flake path:.
+
 build machine:
     nix build --eval-store daemon --store ssh-ng://{{ machine }} --no-link .#nixosConfigurations.{{ machine }}.config.system.build.toplevel
 
