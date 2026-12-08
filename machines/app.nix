@@ -38,6 +38,8 @@ in
     ../modules/headscale.nix
     ../modules/headplane.nix
     ../modules/forgejo.nix
+    # ../modules/garage.nix
+    # ../modules/openobserve.nix
 
   ];
 
@@ -138,6 +140,7 @@ in
     oidc.issuer = config.services.my.oidc.issuers.headscale;
     aliases."headplane.tail.vafer.org" = "app.tail.vafer.org";
     aliases."git.tail.vafer.org" = "app.tail.vafer.org";
+    # aliases."otel.tail.vafer.org" = "app.tail.vafer.org";
   };
 
   services.my.acme-dns-client = {
@@ -178,6 +181,31 @@ in
     runners.builder = { };
     runners.home-ber = { };
   };
+
+  #   # single node for now, see modules/garage.nix for adding home-ber
+  #   services.my.garage = {
+  #     enable = true;
+  #     seed = true;
+  #     buckets = [ "openobserve" ];
+  #     keys.openobserve = {
+  #       inherit (config.services.my.openobserve.s3) accessKeyFile secretKeyFile;
+  #       buckets = [ "openobserve" ];
+  #     };
+  #   };
+  #
+  #   # otlp: http://otel.tail.vafer.org:5080/api/default, grpc otel.tail.vafer.org:5081
+  #   # (or https://otel.tail.vafer.org/api/default through caddy)
+  #   # login: root@otel.tail.vafer.org, sudo cat /secrets/openobserve/root-password
+  #   services.my.openobserve = {
+  #     enable = true;
+  #     server = "otel.tail.vafer.org";
+  #     certificateDir = config.services.my.acme-dns-client.certs."tail.vafer.org".directory;
+  #     tailnetOnly = true;
+  #     s3 = {
+  #       endpoint = config.services.my.garage.endpoint;
+  #       inherit (config.services.my.garage) region;
+  #     };
+  #   };
 
   services.my.tailscale = {
     enable = true;
