@@ -72,6 +72,10 @@ in
     "d /srv/files 0755 tcurdt root -"
   ];
 
+  # ad-hoc log receiver: socat - TCP-LISTEN:22222,fork,reuseaddr | tee -a remote.log
+  networking.firewall.allowedTCPPorts = [ 22222 ];
+  environment.systemPackages = [ pkgs.socat ];
+
   services.my.oidc = {
     server = "id.vafer.org";
 
