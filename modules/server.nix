@@ -215,6 +215,7 @@
     pkgs.curl
     pkgs.gitMinimal
     pkgs.openssl
+    pkgs.tmux
     pkgs.nvd
   ];
 
