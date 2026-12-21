@@ -222,6 +222,8 @@ in
         (lib.mkIf (oidcIssuer != "") {
           headscale.api_key_path = cfg.apiKeyPath;
           oidc = {
+            # "enabled", the upstream warning wrongly says "enable"
+            enabled = true;
             issuer = oidcIssuer;
             client_id = cfg.oidc.clientId;
             client_secret_path = cfg.oidc.clientSecretPath;

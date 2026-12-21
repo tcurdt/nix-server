@@ -361,12 +361,11 @@ in
       script = lib.concatStrings (
         lib.mapAttrsToList (name: r: ''
           if [ -r ${q r.tokenFile} ]; then
-            # --secret-stdin is a string flag upstream; it needs a (ignored) value
             uuid=$(tr -d '[:space:]' < ${q r.tokenFile} \
               | ${pkgs.util-linux}/bin/setpriv \
                 --reuid=${q config.services.forgejo.user} --regid=${q config.services.forgejo.group} --init-groups \
                 ${forgejoExe} --config ${q appIni} forgejo-cli actions register \
-                --name ${q name} --scope ${q r.scope} --keep-labels --secret-stdin=-)
+                --name ${q name} --scope ${q r.scope} --keep-labels --secret-stdin)
             echo "runner ${name}: $uuid"
           else
             echo "runner ${name}: no token at ${r.tokenFile} yet, run: just runner <machine>"
